@@ -399,3 +399,8 @@ html[data-pali="1"] .lv{display:none!important}
 @media (min-width:1180px){.plfab{right:2rem;bottom:2rem}}
 @media print{.plfab{display:none}}
 #main:has(.plfab){padding-bottom:5.5rem}
+
+/* nidāna intro page */
+.cnum svg{width:1.15rem;height:1.15rem}
+.thd .num svg{width:45%;height:45%}
+.ccard .big svg{width:1.6rem;height:1.6rem}
