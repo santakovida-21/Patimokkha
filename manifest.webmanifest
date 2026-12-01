@@ -1,0 +1,30 @@
+{
+ "name": "ප්‍රාතිමෝක්ෂ අධ්‍යයනය — Pātimokkha Study",
+ "short_name": "ප්‍රාතිමෝක්ෂ",
+ "description": "Bhikkhu Pātimokkha, Mahāvagga and Cūḷavagga — Sinhala · English · 中文 (Theravāda)",
+ "lang": "si",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#FBF4E8",
+ "theme_color": "#A9561A",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

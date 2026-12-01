@@ -263,6 +263,11 @@ async function download(){
     catch(err){const c=err&&err.code;if(c==='declined')return toast('බාගැනීම අවලංගු කළා.');if(c==='rate_limited')return toast('මොහොතකින් නැවත උත්සාහ කරන්න.');if(c==='host_unavailable')return toast('මෙම app එකෙන් ගොනු සුරැකිය නොහැකි ය — browser එකකින් හෝ පරිගණකයෙන් විවෘත කරන්න, නැත්නම් "පිටපත් කරන්න" භාවිත කරන්න.')}}
   }
  }catch(e){}
+ // iPhone / iPad (also the installed app, offline): the share sheet's "Save to Files" is the reliable way to keep a file
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&navigator.canShare){try{const f=new File([html],fname,{type:'text/html'});
+  if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname});toast('ගොනුව සුරැකුවා ✓ — "Save to Files" මගින් සුරැකූ ගොනුව Claude වෙත දෙන්න.');return}}
+  catch(e){if(e&&e.name==='AbortError')return toast('බාගැනීම අවලංගු කළා.')}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('ගොනුව බාගත්තා ✓ — එය Claude වෙත ලබා දෙන්න.')}
  catch(e){toast('බාගත නොහැකි විය — "පිටපත් කරන්න" භාවිත කරන්න.')}
 }
