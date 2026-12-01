@@ -1,7 +1,7 @@
 /* ---------- data: index + per-category detail files (data/<cat>.js) ---------- */
 const D=window.PM_INDEX;
 const LOADED={},WAIT={},REQ={};
-function pmAdd(cat,secs){for(const id in secs){if(R[id])R[id].secs=secs[id];else if(I[id])I[id].secs=secs[id]}LOADED[cat]=true;(WAIT[cat]||[]).forEach(f=>f(true));delete WAIT[cat]}
+function pmAdd(cat,secs){for(const id in secs){if(R[id])R[id].secs=secs[id];else if(I[id])I[id].secs=secs[id];else if(M[id])M[id].secs=secs[id]}LOADED[cat]=true;(WAIT[cat]||[]).forEach(f=>f(true));delete WAIT[cat]}
 function need(cat){return new Promise(res=>{
  if(LOADED[cat])return res(true);
  (WAIT[cat]=WAIT[cat]||[]).push(res);
@@ -12,9 +12,10 @@ function need(cat){return new Promise(res=>{
 const R={};D.rules.forEach((r,i)=>{r.i=i;R[r.id]=r});
 const C={};D.cats.forEach(c=>C[c.id]=c);
 const I={};(D.intro||[]).forEach((p,i)=>{p.i=i;I[p.id]=p});
+const KH={mv:D.mv||[],cv:D.cv||[]};const M={};['mv','cv'].forEach(b=>KH[b].forEach((p,i)=>{p.i=i;p.bk=b;M[p.id]=p}));
 /* category files call PM_Q.push([cat,secs]) — works whether they load before or after this script */
 (function(){const q=window.PM_Q||[];window.PM_Q={push:a=>pmAdd(a[0],a[1])};q.forEach(a=>pmAdd(a[0],a[1]))})();
-const CATCOL={nid:'#0F766E',par:'#B42318',sd:'#C2410C',ani:'#7C3AED',np:'#B7791F',pac:'#A16207',pd:'#1D4ED8',sk:'#475569',as:'#047857'};
+const CATCOL={mv:'var(--c)',nid:'var(--c)',par:'var(--c)',sd:'var(--c)',ani:'var(--c)',np:'var(--c)',pac:'var(--c)',pd:'var(--c)',sk:'var(--c)',as:'var(--c)'};
 let S={lang:'en',theme:'lemon',fs:17,script:'roman'};
 const SKEY='pm-settings-v3';
 try{Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
@@ -103,37 +104,54 @@ function iconFor(t){t=t||'';
 function vgName(c,v){return v.si?(L(v)):null}
 function ruleLabel(r){return L(r.title)}
 function numLabel(r){return r.n}
-function buildTree(){
- const el=$('#tree');
- const cur=curRule();
+/* ---------- the five books of the Vinaya Piṭaka (named by their first section) ---------- */
+const BOOKS=[{id:'par',si:'පාරාජිකා',en:'Pārājika',cats:['par','sd','ani','np']},{id:'pac',si:'පාචිත්තිය',en:'Pācittiya',cats:['pac','pd','sk','as']},{id:'mv',si:'මහාවග්ගය',en:'Mahāvagga'},{id:'cv',si:'චූළවග්ගය',en:'Cūḷavagga'},{id:'pv',si:'පරිවාරය',en:'Parivāra',soon:1}];
+const BK={},CB={};BOOKS.forEach(b=>{BK[b.id]=b;(b.cats||[]).forEach(c=>CB[c]=b)});
+function bookName(b){return T(b.si,b.en)}
+function bookSub(b){return b.cats?b.cats.map(c=>L(C[c])).join(' · '):b.soon?T('ඉදිරියේ','Coming later'):T('ඛන්ධක '+(KH[b.id]||[]).length,(KH[b.id]||[]).length+' khandhakas')}
+function catTree(c,cur){
  let h='';
- const ci=curIntro();
- if(D.intro&&D.intro.length){const g=D.intro[0];h+=`<div class="tcat ${openCats.has('nid')?'open':''}" data-c="nid"><button class="tbtn" data-tog="nid">${IC.chev}<span class="cnum" style="background:${CATCOL.nid}">${IC.att}</span><span>${esc(L(g.grp))}<small>${esc(L(g.gsub))}</small></span></button><div class="tkids">${D.intro.map((p,i)=>`<a class="trule ${ci===p.id?'cur':''}" href="#i-${p.id}"><span class="tn">${i+1}</span><span>${esc(L(p.title))}</span></a>`).join('')}</div></div>`}
- D.cats.forEach(c=>{
-  const isOpen=openCats.has(c.id);
-  h+=`<div class="tcat ${isOpen?'open':''}" data-c="${c.id}"><button class="tbtn" data-tog="${c.id}">${IC.chev}<span class="cnum" style="background:${CATCOL[c.id]}">${c.vaggas.reduce((a,v)=>a+v.ids.length,0)}</span><span>${esc(L(c))}<small>${esc((S.lang==='si'?c.sub_si:(S.lang==='zh'&&c.sub_zh)||c.sub_en))}</small></span></button><div class="tkids">`;
+  const isOpen=openCats.has(c.id),here=cur&&R[cur]&&R[cur].cat===c.id||location.hash==='#c-'+c.id;
+  h+=`<div class="tcat ${isOpen?'open':''} ${here?'here':''}" data-c="${c.id}"><button class="tbtn" data-tog="${c.id}">${IC.chev}<span class="cnum">${c.vaggas.reduce((a,v)=>a+v.ids.length,0)}</span><span>${esc(L(c))}<small>${esc((S.lang==='si'?c.sub_si:(S.lang==='zh'&&c.sub_zh)||c.sub_en))}</small></span></button><div class="tkids">`;
   c.vaggas.forEach((v,vi)=>{
    const rl=v.ids.map(id=>{const r=R[id];return `<a class="trule ${cur===id?'cur':''} ${r.has?'':'nodata'}" href="#r-${id}"><span class="tn">${r.n}</span><span>${esc(ruleLabel(r))}</span></a>`}).join('');
    if(v.si){const k=c.id+'-'+vi;h+=`<div class="tvg ${openVg.has(k)?'open':''}"><button class="tbtn" data-tog="${k}">${IC.chev}<span>${esc(L(v))}</span><span class="vc">${v.ids.length}</span></button><div class="tkids">${rl}</div></div>`}
    else h+=rl;
   });
   h+='</div></div>';
+ return h;
+}
+function curBook(){const h=location.hash.slice(1);if(h.startsWith('i-'))return 'nid';if(h.startsWith('m-'))return (M[h.slice(2)]||{}).bk||'mv';if(h.startsWith('b-'))return h.slice(2);
+ if(h.startsWith('c-')&&CB[h.slice(2)])return CB[h.slice(2)].id;const r=R[curRule()];return r?CB[r.cat].id:null}
+function bkNode(id,icon,name,sub,kids,soon){
+ const k='B_'+id,op=!soon&&openCats.has(k),here=curBook()===id;
+ return `<div class="bk ${op?'open':''} ${here?'here':''} ${soon?'soon':''}" data-c="${k}"><button class="tbtn bkh" ${soon?'disabled aria-disabled="true"':`data-tog="${k}" aria-expanded="${op}"`}><span class="bki">${icon}</span><span class="bkt"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${soon?`<span class="bks">${T('ඉදිරියේ','Coming later')}</span>`:IC.chev}</button>${soon?'':`<div class="tkids">${kids}</div>`}</div>`}
+function buildTree(){
+ const el=$('#tree');
+ const cur=curRule(),ci=curIntro(),cm=curMv();
+ let h='';
+ if(D.intro&&D.intro.length)h+=bkNode('nid',IC.att,T('නිදාන කථාව','Nidāna-kathā'),D.intro.map(p=>L(p.title)).join(' · '),D.intro.map((p,i)=>`<a class="trule ${ci===p.id?'cur':''}" href="#i-${p.id}"><span class="tn">${i+1}</span><span>${esc(L(p.title))}</span></a>`).join(''));
+ BOOKS.forEach(b=>{
+  let kids='';
+  if(b.cats)kids=b.cats.map(id=>catTree(C[id],cur)).join('');
+  else if(KH[b.id])kids=KH[b.id].map(p=>`<a class="trule ${cm===p.id?'cur':''} ${p.has?'':'nodata'}" href="#m-${p.id}"><span class="tn">${p.n}</span><span>${esc(L(p.title))}</span></a>`).join('');
+  h+=bkNode(b.id,IC.book,bookName(b),bookSub(b),kids,b.soon);
  });
  el.innerHTML=h;
- $('#more').innerHTML=MORE.map(x=>`<a class="tlink${location.hash==='#'+x[0]?' cur':''}" href="#${x[0]}"><i>${x[1]}</i><span>${u(x[2])}</span></a>`).join('');
  buildNtabs();
 }
-/* ---------- navigation pane tabs: home · contents · other topics ---------- */
+/* ---------- navigation pane tabs: home · contents ---------- */
 const MORE=[['ref-17',IC.grid,'r17'],['ref-samu',IC.origin,'rsamu'],['ref-apatti',IC.scale,'rap'],['all',IC.table,'rall'],['figs',IC.img,'figs']];
 let NTAB=null;
 function buildNtabs(){
  const h=location.hash.slice(1);
- if(!NTAB)NTAB=MORE.some(x=>x[0]===h)?'more':'toc';
- const T3=[['home',IC.home,'home'],['toc',IC.list,'menu'],['more',IC.grid4,'others']];
+ if(!NTAB)NTAB='toc';
+ const T3=[['home',IC.home,'home'],['toc',IC.list,'menu']];
  const onHome=!h||h==='home';
- $('#ntabs').innerHTML=T3.map(t=>`<button class="ntab${t[0]===NTAB||(t[0]==='home'&&onHome)?' on':''}${t[0]==='home'?' nhome':''}" data-ntab="${t[0]}" role="tab" aria-selected="${t[0]===NTAB}"><i>${t[1]}</i><span>${u(t[2])}</span></button>`).join('');
+ const act=onHome?'home':'toc';
+ $('#ntabs').innerHTML=T3.map(t=>`<button class="ntab${t[0]===act?' on':''}${t[0]==='home'?' nhome':''}" data-ntab="${t[0]}" role="tab" aria-selected="${t[0]===act}" ${t[0]===act?'aria-current="page"':''}><i>${t[1]}</i><span>${u(t[2])}</span></button>`).join('');
  $('#tree').hidden=NTAB!=='toc';$('#more').hidden=NTAB!=='more';
- $('#dT').textContent=u(NTAB==='more'?'others':'menu');
+ $('#dT').textContent=u('menu');
 }
 $('#ntabs').addEventListener('click',e=>{const b=e.target.closest('[data-ntab]');if(!b)return;const k=b.dataset.ntab;
  if(k==='home'){closeSearch(true);if(location.hash&&location.hash!=='#home')location.hash='home';else route(false);if(!isPinned())closeAll();return}
@@ -178,16 +196,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();closeSea
 const THEMES=[['sky','ලා නිල්','Light blue','#7DB8E8'],['lemon','ලා කහ','Light yellow','#F3DE7A'],['mint','මින්ට්','Mint','#8FD9BE'],['cream','ක්‍රීම්','Cream','#E9D9B8'],['forest','වන හරිත','Forest','#1F5132'],['saffron','කාෂාය','Saffron','#A9561A'],['ocean','නිල් සාගර','Ocean','#1E4E8C'],['lotus','රත් පියුම','Lotus','#8E2433'],['night','අඳුරු','Dark','#0D1412']];
 function renderSettings(){
  $('#sT').textContent=u('set');
+ const th=THEMES.find(t=>t[0]===S.theme)||THEMES[0],tn=x=>S.lang==='si'?x[1]:x[2];
  $('#sbody').innerHTML=`
- <div class="sgroup"><h4>${u('lang')}</h4><div class="seg"><button data-lang="si" class="${S.lang==='si'?'on':ZT('')}">සිංහල</button><button data-lang="en" class="${S.lang==='en'?'on':''}">English</button><button data-lang="zh" class="${S.lang==='zh'?'on':''}">中文</button></div></div>
- <div class="sgroup"><h4>${u('theme')}</h4><div class="themes">${THEMES.map(t=>`<button class="sw ${S.theme===t[0]?'on':''}" data-theme="${t[0]}"><span style="background:${t[0]==='night'?'linear-gradient(135deg,#0D1412 50%,#5DBB86 50%)':t[3]}"></span>${S.lang==='si'?t[1]:t[2]}</button>`).join('')}</div></div>
- <div class="sgroup"><h4>${u('fsz')}</h4><div class="fsrow"><button data-fs="-1" aria-label="smaller">A−</button><input type="range" min="13" max="26" step="1" value="${S.fs}" id="fsr"><button data-fs="1" aria-label="larger" style="font-size:1.15rem">A+</button></div><div class="fsval">${Math.round(S.fs/17*100)}%</div><div class="preview">${T('යො පන භික්ඛු… — ශික්ෂාපදයක පෙළ මෙලෙස දිස් වේ.','Yo pana bhikkhu… — rule text will look like this.')}</div></div>
- ${S.lang==='si'?'':`<div class="sgroup"><h4>${u('script')}</h4><div class="seg"><button data-script="native" class="${S.script==='native'?'on':''}">${T('සිංහල අකුරෙන්','Sinhala script')}</button><button data-script="roman" class="${S.script==='roman'?'on':''}">${T('රෝම අකුරෙන්','Roman script')}</button></div><p class="mini" style="margin-top:.5rem">${T('පාළි පාඨ පෙන්වන අක්ෂර ක්‍රමය.','The script used to show Pāli text.')}</p></div>`}`;
+ <div class="srow"><span class="sl">${u('lang')}</span><div class="seg sm"><button data-lang="si" class="${S.lang==='si'?'on':''}">සිංහල</button><button data-lang="en" class="${S.lang==='en'?'on':''}">English</button><button data-lang="zh" class="${S.lang==='zh'?'on':''}">中文</button></div></div>
+ <div class="srow col"><span class="sl">${u('theme')}<span class="sv">${esc(tn(th))}</span></span><div class="themes">${THEMES.map(t=>`<button class="sw ${S.theme===t[0]?'on':''}" data-th="${t[0]}" title="${esc(tn(t))}" aria-label="${esc(tn(t))}" aria-pressed="${S.theme===t[0]}"><span style="background:${t[0]==='night'?'linear-gradient(135deg,#0D1412 50%,#5DBB86 50%)':t[3]}"></span></button>`).join('')}</div></div>
+ <div class="srow"><span class="sl">${u('fsz')}</span><div class="step"><button data-fs="-1" ${S.fs<=13?'disabled':''} aria-label="${T('අකුරු කුඩා කරන්න','Smaller text')}">A<sup>−</sup></button><button data-fs="1" ${S.fs>=26?'disabled':''} aria-label="${T('අකුරු විශාල කරන්න','Larger text')}" class="big">A<sup>+</sup></button></div></div>
+ ${S.lang==='si'?'':`<div class="srow"><span class="sl">${u('script')}</span><div class="seg sm"><button data-script="native" class="${S.script==='native'?'on':''}">${T('සිංහල','Sinhala')}</button><button data-script="roman" class="${S.script==='roman'?'on':''}">${T('රෝම','Roman')}</button></div></div>`}`;
 }
 $('#sbody').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.lang){S.lang=b.dataset.lang;if(S.lang==='en'&&!S._scriptSet)S.script='roman';if(S.lang==='si'&&!S._scriptSet)S.script='native';if(S.lang==='zh'&&!S._scriptSet)S.script='roman'}
- if(b.dataset.theme)S.theme=b.dataset.theme;
+ if(b.dataset.th)S.theme=b.dataset.th;
  if(b.dataset.fs)S.fs=Math.min(26,Math.max(13,S.fs+ +b.dataset.fs));
  if(b.dataset.script){S.script=b.dataset.script;S._scriptSet=true}
  save();apply();renderSettings();
@@ -214,6 +233,7 @@ function initDiagrams(){
  figs.forEach(f=>DIO.observe(f));
 }
 /* ---------- views ---------- */
+function curMv(){const h=location.hash.slice(1);return h.startsWith('m-')?h.slice(2):null}
 function curIntro(){const h=location.hash.slice(1);return h.startsWith('i-')?h.slice(2):null}
 function curRule(){const h=location.hash.slice(1);return h.startsWith('r-')?h.slice(2):null}
 function scr(){return S.lang==='si'?'native':S.script}
@@ -224,7 +244,9 @@ function vgOf(r){const c=C[r.cat];const v=c.vaggas[r.vg];return v&&v.si?(L(v)):n
 const TABS=[['story','book','පෙළ','Pāḷi text'],['att','att','අට්ඨකථාව','Aṭṭha\u00ADkathā'],['kkv','cmt','කඞ්ඛාවිතරණී','Kaṅkhā\u00ADvitaraṇī'],['s17','grid','සප්තදශාකාරය','17 aspects'],['tbl','grid','අධිකරණ හා සමථ','Issues & settlements']];
 /* ---------- 中文 (简体) interface dictionary: English → Chinese ---------- */
 const ZH={
-'Before the Pātimokkha rules':'波罗提木叉学处之前','This section is available in Sinhala only for now. A translation will be added later.':'本节目前仅有僧伽罗文，译文稍后补上。','17 aspects':'十七相','Issues & settlements':'诤事与灭诤','Acittaka — even without intention':'无心 (acittaka) — 无意亦犯','Action':'业','Addhāna-samuṭṭhāna':'道路等起 (Addhāna)','Adinnādāna-samuṭṭhāna':'不与取等起 (Adinnādāna)','Akiriyā — arises by not doing':'不作 (akiriyā) — 因不作而犯','All':'全部','Ananuññāta-samuṭṭhāna':'未许可等起 (Ananuññāta)','Anāpatti':'Anāpatti','Anāṇattika':'无教令 (anāṇattika)','Anāṇattika — no offence by ordering another':'无教令 (anāṇattika) — 教他人作不犯此罪','Aspect':'相','Aṅga':'Aṅga','Bhikkhu Pātimokkha · 227 training rules':'比丘波提木叉 · 227 条学处','Bhūtārocana-samuṭṭhāna':'说实等起 (Bhūtārocana)','Blame':'罪性','Bodily action':'身业','Bodily and verbal action':'身业、语业','Body':'身','Body+mind':'身+心','Body+speech':'身+语','Body+speech+mind':'身+语+心','Citta':'Citta','Close all':'全部收起','Colour theme':'颜色主题','Command':'教令','Shared (also binds bhikkhunīs)':'共通制 (比丘尼亦同)','Contents':'目录','Continue where you left off':'继续上次浏览的学处','Corīvuṭṭhāpana-samuṭṭhāna':'度贼女等起 (Corīvuṭṭhāpana)','Could not load the data file. Please try again.':'无法载入数据文件，请重试。','Could not load the diagram.':'无法载入示意图。','Cream':'米色','Dark':'深色','Details for this rule have not been added yet.':'此学处的详细内容尚未加入。','Dhammadesanā-samuṭṭhāna':'说法等起 (Dhammadesanā)','Doing':'作','Drag to turn a diagram. Tap the link under each one to open its rule.':'拖动可旋转示意图；点按下方链接可打开相应学处。','Dubbhāsita':'恶说','Dukkaṭa':'突吉罗','Eḷakaloma-samuṭṭhāna':'羊毛等起 (Eḷakaloma)','Factors':'构成支分','Failure':'失坏','Failure in conduct':'行仪失坏','Failure in livelihood':'活命失坏','Failure in view':'见失坏','Failure in virtue':'戒失坏','Failure in virtue or in conduct (by the offence admitted)':'戒失坏或行仪失坏 (依所犯之罪)','Feeling':'受','Forest':'森林','Home':'首页','Illustrations':'示意图','In this rule':'本学处','Intention':'心','Kamma':'Kamma','Kathina-samuṭṭhāna':'迦絺那等起 (Kathina)','Kaṅkhā­vitaraṇī':'疑惑度脱','Key aspects of the seventeen — at a glance':'十七相要点一览','Kind of promulgation':'制定方式','Kiriyā':'Kiriyā','Kiriyā — arises by doing':'作 (kiriyā) — 因作而犯','Kiriyākiriyā — by doing and not doing':'作不作 (kiriyākiriyā) — 因作与不作而犯','Kusalattika':'Kusalattika','Language':'语言','Light blue':'浅蓝','Light yellow':'浅黄','Loading…':'载入中…','Lokavajja — blameworthy by the world':'世间罪 (lokavajja) — 世人亦认为是过失','Lotus':'莲花','Matter':'事由','Meaning':'意义','Mind':'心','Mint':'薄荷','Next':'下一条','Nidāna':'Nidāna','Nissaggiya pācittiya':'尼萨耆波逸提','No results':'没有结果','No-saññāvimokkha — offence even without that perception':'非想解脱 (no-saññāvimokkha) — 即使无此想亦犯','Non-offence':'不犯','Not shared (bhikkhus only)':'不共通制 (仅比丘)','Number':'编号','Ocean':'海洋','Offence':'罪','Offences':'所犯之罪','One promulgation':'一次制定','Open all':'全部展开','Origin':'等起','Origin place':'缘起地点','Origin, doing, intention etc. in one table':'等起、作、心等一表总览','Origination':'等起','Origins (6 and 13)':'等起 (六种与十三种)','Other topics':'其他主题','Padasodhamma-samuṭṭhāna':'句法等起 (Padasodhamma)','Painful':'苦','Painful feeling only':'唯苦受','Paññattividhi':'Paññattividhi','Paṇṇattivajja — blameworthy by the rule only':'制罪 (paṇṇattivajja) — 仅因制戒而成过失','Paṭhamapārājika-samuṭṭhāna':'第一波罗夷等起 (Paṭhamapārājika)','Perception':'想','Person':'人物','Previous':'上一条','Puggala':'Puggala','Pācittiya':'波逸提','Pāli script':'巴利文字','Pāli text':'巴利原文','Pārājika':'波罗夷','Pātimokkha Study':'波提木叉研读','Pāḷi text':'巴利原文','Pāṭidesanīya':'波罗提提舍尼','Roman':'罗马字','Roman script':'罗马字','Rule':'学处','Sacittaka — only with intention':'有心 (sacittaka) — 唯有意时犯','Saffron':'橘黄','Samanta­pāsādikā':'善见律注','Aṭṭha­kathā':'义注','Samanubhāsana-samuṭṭhāna':'随顺劝谏等起 (Samanubhāsana)','Samuṭṭhāna':'Samuṭṭhāna','Sañcaritta-samuṭṭhāna':'媒合等起 (Sañcaritta)','Saññā':'Saññā','Saññāvimokkha — free of offence without perception of transgression':'想解脱 (saññāvimokkha) — 无违犯之想则不犯','Saṅghādisesa':'僧残','Search a rule…':'搜索学处…','Sections of the Pātimokkha':'波提木叉各部','Settings':'设置','Seven classes of offence':'七种罪类','Sinhala':'僧伽罗文','Sinhala script':'僧伽罗文字','Sometimes by doing, sometimes by doing-and-not-doing':'有时因作，有时因作不作','Sometimes by doing, sometimes by not doing':'有时因作，有时因不作','Sources: Dvemātikāpāḷi, Kaṅkhāvitaraṇī commentary, the Vinaya Piṭaka and sub-commentaries':'依据：两部论母巴利、疑惑度脱注、律藏及其复注','Speech':'语','Speech+mind':'语+心','State of mind':'心之三法','Summary table of all 227':'227 条学处总表','Sāṇattika':'有教令 (sāṇattika)','Sāṇattika — offence also by ordering another':'有教令 (sāṇattika) — 教他人作亦犯','Text size':'字体大小','The 17 aspects':'十七相','The 3D diagrams included in the rules — by topic':'学处中的 3D 示意图 — 按主题','The 3D diagrams included in the rules, grouped by topic':'学处中的 3D 示意图，按主题分组','The Bhikkhu Pātimokkha — with the Kaṅkhāvitaraṇī commentary':'比丘波提木叉 — 依疑惑度脱注','The doors by which offences arise, and their groups':'罪由何门生起及其分组','The origin story, explanation of terms, division of offences, non-offences, factors and the seventeen aspects.':'缘起故事、字义解释、罪的分别、不犯、构成支分与十七相。','The script used to show Pāli text.':'显示巴利原文所用的文字。','The seventeen aspects':'十七相','The seventeen ways each rule is analysed':'每条学处的十七种分析','The weight of each offence and its remedy':'各罪的轻重及出罪方法','Theyyasattha-samuṭṭhāna':'贼队等起 (Theyyasattha)','Three':'三','Three feelings — pleasant, painful, neutral':'三受 — 乐、苦、不苦不乐','Thullaccaya':'偷兰遮','Ticitta — wholesome, unwholesome, indeterminate':'三心 — 善、不善、无记','Tip: tap the buttons to open each part of the explanation. Each part opens separately.':'提示：点按按钮可打开各部分解释，每部分单独展开。','Training rule':'学处','Two':'二','Two feelings — pleasant, neutral':'二受 — 乐、不苦不乐','Unwholesome':'不善','Unwholesome mind only (one)':'唯不善心 (一心)','Vajja':'Vajja','Vatthu':'Vatthu','Vedanāttika':'Vedanāttika','Verbal action':'语业','Vipatti':'Vipatti','Wholesome or indeterminate (two)':'善或无记 (二心)','Yo pana bhikkhu… — rule text will look like this.':'Yo pana bhikkhu… — 学处原文将如此显示。','Āpatti':'Āpatti','Āṇatti':'Āṇatti',
+'Nidāna-kathā':'因缘谈','Smaller text':'缩小字体','Larger text':'放大字体',
+'Mahāvagga':'大品','Cūḷavagga':'小品','Parivāra':'附随','Coming later':'即将加入','Not added yet':'尚未加入','10 khandhakas':'十犍度','12 khandhakas':'十二犍度','Vinaya Piṭaka — text and commentary':'律藏 — 经文与注释',
+'Before the Pātimokkha rules':'波罗提木叉学处之前','Khandhaka':'犍度','Vinaya Piṭaka · 10 khandhakas':'律藏 · 十犍度','Vinaya Piṭaka — 10 khandhakas (text and commentary)':'律藏 — 十犍度（经文与注释）','This khandhaka has not been added yet.':'此犍度尚未加入。','This section is available in Sinhala only for now. A translation will be added later.':'本节目前仅有僧伽罗文，译文稍后补上。','17 aspects':'十七相','Issues & settlements':'诤事与灭诤','Acittaka — even without intention':'无心 (acittaka) — 无意亦犯','Action':'业','Addhāna-samuṭṭhāna':'道路等起 (Addhāna)','Adinnādāna-samuṭṭhāna':'不与取等起 (Adinnādāna)','Akiriyā — arises by not doing':'不作 (akiriyā) — 因不作而犯','All':'全部','Ananuññāta-samuṭṭhāna':'未许可等起 (Ananuññāta)','Anāpatti':'Anāpatti','Anāṇattika':'无教令 (anāṇattika)','Anāṇattika — no offence by ordering another':'无教令 (anāṇattika) — 教他人作不犯此罪','Aspect':'相','Aṅga':'Aṅga','Bhikkhu Pātimokkha · 227 training rules':'比丘波提木叉 · 227 条学处','Bhūtārocana-samuṭṭhāna':'说实等起 (Bhūtārocana)','Blame':'罪性','Bodily action':'身业','Bodily and verbal action':'身业、语业','Body':'身','Body+mind':'身+心','Body+speech':'身+语','Body+speech+mind':'身+语+心','Citta':'Citta','Close all':'全部收起','Colour theme':'颜色主题','Command':'教令','Shared (also binds bhikkhunīs)':'共通制 (比丘尼亦同)','Contents':'目录','Continue where you left off':'继续上次浏览的学处','Corīvuṭṭhāpana-samuṭṭhāna':'度贼女等起 (Corīvuṭṭhāpana)','Could not load the data file. Please try again.':'无法载入数据文件，请重试。','Could not load the diagram.':'无法载入示意图。','Cream':'米色','Dark':'深色','Details for this rule have not been added yet.':'此学处的详细内容尚未加入。','Dhammadesanā-samuṭṭhāna':'说法等起 (Dhammadesanā)','Doing':'作','Drag to turn a diagram. Tap the link under each one to open its rule.':'拖动可旋转示意图；点按下方链接可打开相应学处。','Dubbhāsita':'恶说','Dukkaṭa':'突吉罗','Eḷakaloma-samuṭṭhāna':'羊毛等起 (Eḷakaloma)','Factors':'构成支分','Failure':'失坏','Failure in conduct':'行仪失坏','Failure in livelihood':'活命失坏','Failure in view':'见失坏','Failure in virtue':'戒失坏','Failure in virtue or in conduct (by the offence admitted)':'戒失坏或行仪失坏 (依所犯之罪)','Feeling':'受','Forest':'森林','Home':'首页','Illustrations':'示意图','In this rule':'本学处','Intention':'心','Kamma':'Kamma','Kathina-samuṭṭhāna':'迦絺那等起 (Kathina)','Kaṅkhā­vitaraṇī':'疑惑度脱','Key aspects of the seventeen — at a glance':'十七相要点一览','Kind of promulgation':'制定方式','Kiriyā':'Kiriyā','Kiriyā — arises by doing':'作 (kiriyā) — 因作而犯','Kiriyākiriyā — by doing and not doing':'作不作 (kiriyākiriyā) — 因作与不作而犯','Kusalattika':'Kusalattika','Language':'语言','Light blue':'浅蓝','Light yellow':'浅黄','Loading…':'载入中…','Lokavajja — blameworthy by the world':'世间罪 (lokavajja) — 世人亦认为是过失','Lotus':'莲花','Matter':'事由','Meaning':'意义','Mind':'心','Mint':'薄荷','Next':'下一条','Nidāna':'Nidāna','Nissaggiya pācittiya':'尼萨耆波逸提','No results':'没有结果','No-saññāvimokkha — offence even without that perception':'非想解脱 (no-saññāvimokkha) — 即使无此想亦犯','Non-offence':'不犯','Not shared (bhikkhus only)':'不共通制 (仅比丘)','Number':'编号','Ocean':'海洋','Offence':'罪','Offences':'所犯之罪','One promulgation':'一次制定','Open all':'全部展开','Origin':'等起','Origin place':'缘起地点','Origin, doing, intention etc. in one table':'等起、作、心等一表总览','Origination':'等起','Origins (6 and 13)':'等起 (六种与十三种)','Other topics':'其他主题','Padasodhamma-samuṭṭhāna':'句法等起 (Padasodhamma)','Painful':'苦','Painful feeling only':'唯苦受','Paññattividhi':'Paññattividhi','Paṇṇattivajja — blameworthy by the rule only':'制罪 (paṇṇattivajja) — 仅因制戒而成过失','Paṭhamapārājika-samuṭṭhāna':'第一波罗夷等起 (Paṭhamapārājika)','Perception':'想','Person':'人物','Previous':'上一条','Puggala':'Puggala','Pācittiya':'波逸提','Pāli script':'巴利文字','Pāli text':'巴利原文','Pārājika':'波罗夷','Pātimokkha Study':'波提木叉研读','Pāḷi text':'巴利原文','Pāṭidesanīya':'波罗提提舍尼','Roman':'罗马字','Roman script':'罗马字','Rule':'学处','Sacittaka — only with intention':'有心 (sacittaka) — 唯有意时犯','Saffron':'橘黄','Samanta­pāsādikā':'善见律注','Aṭṭha­kathā':'义注','Samanubhāsana-samuṭṭhāna':'随顺劝谏等起 (Samanubhāsana)','Samuṭṭhāna':'Samuṭṭhāna','Sañcaritta-samuṭṭhāna':'媒合等起 (Sañcaritta)','Saññā':'Saññā','Saññāvimokkha — free of offence without perception of transgression':'想解脱 (saññāvimokkha) — 无违犯之想则不犯','Saṅghādisesa':'僧残','Search a rule…':'搜索学处…','Sections of the Pātimokkha':'波提木叉各部','Settings':'设置','Seven classes of offence':'七种罪类','Sinhala':'僧伽罗文','Sinhala script':'僧伽罗文字','Sometimes by doing, sometimes by doing-and-not-doing':'有时因作，有时因作不作','Sometimes by doing, sometimes by not doing':'有时因作，有时因不作','Sources: Dvemātikāpāḷi, Kaṅkhāvitaraṇī commentary, the Vinaya Piṭaka and sub-commentaries':'依据：两部论母巴利、疑惑度脱注、律藏及其复注','Speech':'语','Speech+mind':'语+心','State of mind':'心之三法','Summary table of all 227':'227 条学处总表','Sāṇattika':'有教令 (sāṇattika)','Sāṇattika — offence also by ordering another':'有教令 (sāṇattika) — 教他人作亦犯','Text size':'字体大小','The 17 aspects':'十七相','The 3D diagrams included in the rules — by topic':'学处中的 3D 示意图 — 按主题','The 3D diagrams included in the rules, grouped by topic':'学处中的 3D 示意图，按主题分组','The Bhikkhu Pātimokkha — with the Kaṅkhāvitaraṇī commentary':'比丘波提木叉 — 依疑惑度脱注','The doors by which offences arise, and their groups':'罪由何门生起及其分组','The origin story, explanation of terms, division of offences, non-offences, factors and the seventeen aspects.':'缘起故事、字义解释、罪的分别、不犯、构成支分与十七相。','The script used to show Pāli text.':'显示巴利原文所用的文字。','The seventeen aspects':'十七相','The seventeen ways each rule is analysed':'每条学处的十七种分析','The weight of each offence and its remedy':'各罪的轻重及出罪方法','Theyyasattha-samuṭṭhāna':'贼队等起 (Theyyasattha)','Three':'三','Three feelings — pleasant, painful, neutral':'三受 — 乐、苦、不苦不乐','Thullaccaya':'偷兰遮','Ticitta — wholesome, unwholesome, indeterminate':'三心 — 善、不善、无记','Tip: tap the buttons to open each part of the explanation. Each part opens separately.':'提示：点按按钮可打开各部分解释，每部分单独展开。','Training rule':'学处','Two':'二','Two feelings — pleasant, neutral':'二受 — 乐、不苦不乐','Unwholesome':'不善','Unwholesome mind only (one)':'唯不善心 (一心)','Vajja':'Vajja','Vatthu':'Vatthu','Vedanāttika':'Vedanāttika','Verbal action':'语业','Vipatti':'Vipatti','Wholesome or indeterminate (two)':'善或无记 (二心)','Yo pana bhikkhu… — rule text will look like this.':'Yo pana bhikkhu… — 学处原文将如此显示。','Āpatti':'Āpatti','Āṇatti':'Āṇatti',
 'Sections':'各部','rules':'条学处','Rule ':'学处 ','Number ':'编号 '
 };
 const ZT=e=>S.lang==='zh'?(ZH[e]||e):e;
@@ -251,13 +273,13 @@ function tabView(r,secs,head){
  let h=(head||'')+`<div class="rtabs" role="tablist" style="--n:${tabs.length}">${tabs.map(t=>`<button role="tab" class="rtab${t[0]===cur?' on':''}" data-tab="${t[0]}" aria-selected="${t[0]===cur}">${IC[t[1]]}<span>${S.lang==='si'?t[2]:t[3]}</span></button>`).join('')}</div>`;
  h+=tabs.map(t=>`<div class="tpanel${t[0]===cur?' on':''}" data-panel="${t[0]}" role="tabpanel">${grp[t[0]].map(s=>s.solo?`<div class="sec open solo">${s.h}</div>`:`<div class="sec" id="${s.k}"><button class="sech" data-sec="${s.k}"><span class="ic">${s.ic||(t[0]==='story'&&/වස්තුව|Matter|Story/.test(s.t)?IC.book:iconFor(s.t))}</span><span class="tt">${s.pt!=null?LP(esc(s.t),esc(s.pt)):esc(s.t)}</span>${IC.chev}</button><div class="secb">${s.ph!=null?LPB(s.h,s.ph):s.h}</div></div>`).join('')}</div>`).join('');
  return h}
-function thead(r){const c=C[r.cat],vg=vgOf(r);return `<header class="thd"><div class="num" aria-label="${T('අංකය','Number')} ${r.n}">${r.n}</div><div class="tx"><div class="tcrumb"><a href="#c-${c.id}">${esc(L(c))}</a>${vg?`<span class="dot">·</span><span>${esc(vg)}</span>`:''}<span class="dot">·</span><span>${T('ශික්ෂාපද','Rule')} ${r.g} / 227</span></div><h2>${PV(r)?LP(esc(L(r.title)),esc(pitxt(r.pi))):esc(L(r.title))}</h2></div></header>`}
+function thead(r){const c=C[r.cat],vg=vgOf(r);return `<header class="thd"><div class="num" aria-label="${T('අංකය','Number')} ${r.n}">${r.n}</div><div class="tx"><div class="tcrumb"><a href="#b-${CB[c.id].id}">${esc(bookName(CB[c.id]))}</a><span class="dot">›</span><a href="#c-${c.id}">${esc(L(c))}</a>${vg?`<span class="dot">·</span><span>${esc(vg)}</span>`:''}<span class="dot">·</span><span>${T('ශික්ෂාපද','Rule')} ${r.g} / 227</span></div><h2>${PV(r)?LP(esc(L(r.title)),esc(pitxt(r.pi))):esc(L(r.title))}</h2></div></header>`}
 function viewRule(id){
  const r=R[id];if(!r)return viewHome();
  try{localStorage.setItem('pm-last',id)}catch(e){}
  const c=C[r.cat];const vg=vgOf(r);
- const prev=D.rules[r.i-1],next=D.rules[r.i+1];const ip=(!prev&&D.intro&&D.intro.length)?D.intro[D.intro.length-1]:null;
- let h=r.tabs?thead(r):`<section class="rhead"><div class="rtop"><div class="num">${r.n}</div><div class="crumb"><a href="#c-${c.id}">${esc(L(c))}</a>${vg?' · '+esc(vg):''}<br>${T('ශික්ෂාපද','Rule')} ${r.g} / 227</div></div>
+ const prev=D.rules[r.i-1],next=D.rules[r.i+1];const ip=(!prev&&D.intro&&D.intro.length)?D.intro[D.intro.length-1]:null;const nm=(!next&&D.mv&&D.mv.length)?D.mv[0]:null;
+ let h=r.tabs?thead(r):`<section class="rhead"><div class="rtop"><div class="num">${r.n}</div><div class="crumb"><a href="#b-${CB[c.id].id}">${esc(bookName(CB[c.id]))}</a> › <a href="#c-${c.id}">${esc(L(c))}</a>${vg?' · '+esc(vg):''}<br>${T('ශික්ෂාපද','Rule')} ${r.g} / 227</div></div>
  <div class="rtag">${esc(scr()==='roman'?r.pnr:r.pn)}</div><h2>${esc(L(r.title))}</h2>
  <div class="pill"><span class="lbl">${u('pali')}</span>${pt(r)}${r.tr?`<div class="trn"><span class="lbl">${u('trans')}</span>${esc(L(r.tr))}${tnotes(r)}</div>`:''}</div></section>`;
  if(r.has&&!LOADED[r.cat]){h+=`<div class="loading" style="margin-top:1rem"><span class="spin"></span>${T('පූරණය වෙමින්…','Loading…')}</div>`;need(r.cat).then(ok=>{if(curRule()!==id)return;if(ok)viewRule(id);else{const l=document.querySelector('.loading');if(l)l.outerHTML=`<div class="missing" style="margin-top:1rem">${T('දත්ත ගොනුව පූරණය කළ නොහැකි විය. නැවත උත්සාහ කරන්න.','Could not load the data file. Please try again.')}</div>`}})}
@@ -269,7 +291,7 @@ function viewRule(id){
   h+=`<div class="chips">${secs.map(s=>`<button class="chip" data-open="${s.k}">${s.ic||iconFor(s.t)}<span>${esc(shortT(s.t))}</span></button>`).join('')}<button class="chip all" data-open="__all">${IC.expand}<span>${u('openAll')}</span></button></div>`;
   h+=secs.map(s=>`<div class="sec" id="${s.k}"><button class="sech" data-sec="${s.k}"><span class="ic">${s.ic||iconFor(s.t)}</span><span class="tt">${esc(s.t)}</span>${IC.chev}</button><div class="secb">${s.h}</div></div>`).join('');}
  }
- h+=`<nav class="pn">${prev?`<a href="#r-${prev.id}"><small>‹ ${u('prev')}</small><b>${esc(L(prev.title))}</b></a>`:ip?`<a href="#i-${ip.id}"><small>‹ ${u('prev')}</small><b>${esc(L(ip.title))}</b></a>`:'<span class="dis"></span>'}${next?`<a class="nx" href="#r-${next.id}"><small>${u('next')} ›</small><b>${esc(L(next.title))}</b></a>`:'<span class="dis"></span>'}</nav>`;
+ h+=`<nav class="pn">${prev?`<a href="#r-${prev.id}"><small>‹ ${u('prev')}</small><b>${esc(L(prev.title))}</b></a>`:ip?`<a href="#i-${ip.id}"><small>‹ ${u('prev')}</small><b>${esc(L(ip.title))}</b></a>`:'<span class="dis"></span>'}${next?`<a class="nx" href="#r-${next.id}"><small>${u('next')} ›</small><b>${esc(L(next.title))}</b></a>`:nm?`<a class="nx" href="#m-${nm.id}"><small>${u('next')} ›</small><b>${esc(L(nm.title))}</b></a>`:'<span class="dis"></span>'}</nav>`;
  if(PV(r)&&r.secs&&r.secs.length)h+=`<button type="button" class="plfab" data-plbtn aria-pressed="${!!S.pali}" aria-label="${S.lang==='si'?'පාළි / සිංහල මාරු කරන්න':'Switch Pāḷi / translation'}">${IC.swap}<span>${plab()}</span></button>`;
  $('#main').innerHTML=h;
  plfabCheck();
@@ -292,6 +314,23 @@ function viewIntro(id){
  $('#main').innerHTML=h;
  plfabCheck();
 }
+function viewMv(id){
+ const p=M[id];if(!p)return viewHome();
+ const A=KH[p.bk],prev=A[p.i-1]||(p.bk==='cv'?KH.mv[KH.mv.length-1]:null),next=A[p.i+1]||(p.bk==='mv'?KH.cv[0]:null);const lr=(!prev&&D.rules.length)?D.rules[D.rules.length-1]:null;
+ let head=`<header class="thd"><div class="num" style="background:${CATCOL.mv}">${p.n}</div><div class="tx"><div class="tcrumb"><a href="#b-${p.bk}">${esc(L(p.grp))}</a><span class="dot">·</span><span>${T('ඛන්ධක','Khandhaka')} ${p.n} / ${A.length}</span></div><h2>${PV(p)&&p.has?LP(esc(L(p.title)),esc(pitxt(p.pi))):esc(L(p.title))}</h2></div></header>`;
+ let h=head;
+ if(!p.has)h+=`<div class="missing" style="margin-top:1rem">${T('මෙම ඛන්ධකය තවම එක් කර නැත.','This khandhaka has not been added yet.')}</div>`;
+ else if(!LOADED[id]){h+=`<div class="loading" style="margin-top:1rem"><span class="spin"></span>${T('පූරණය වෙමින්…','Loading…')}</div>`;need(id).then(ok=>{if(curMv()!==id)return;if(ok)viewMv(id);else{const l=document.querySelector('.loading');if(l)l.outerHTML=`<div class="missing" style="margin-top:1rem">${T('දත්ත ගොනුව පූරණය කළ නොහැකි විය. නැවත උත්සාහ කරන්න.','Could not load the data file. Please try again.')}</div>`}})}
+ else{
+  if(S.lang!=='si'&&!(p.secs||[]).some(s=>s.h[S.lang]))head+=`<div class="note">${T('','This section is available in Sinhala only for now. A translation will be added later.')}</div>`;
+  const secs=(p.secs||[]).map((s,i)=>({k:'s'+i,t:L(s.t)||s.t.si,h:L(s.h)||s.h.si,g:s.g,pt:PV(p)&&s.pt?pitxt(s.pt):null,ph:PV(p)&&s.ph?pih(s.ph):null}));
+  h=tabView(p,secs,head);
+ }
+ h+=`<nav class="pn">${prev?`<a href="#m-${prev.id}"><small>‹ ${u('prev')}</small><b>${esc(L(prev.title))}</b></a>`:lr?`<a href="#r-${lr.id}"><small>‹ ${u('prev')}</small><b>${esc(L(lr.title))}</b></a>`:'<span class="dis"></span>'}${next?`<a class="nx" href="#m-${next.id}"><small>${u('next')} ›</small><b>${esc(L(next.title))}</b></a>`:'<span class="dis"></span>'}</nav>`;
+ if(PV(p)&&p.has&&LOADED[id]&&p.secs&&p.secs.length)h+=`<button type="button" class="plfab" data-plbtn aria-pressed="${!!S.pali}" aria-label="${S.lang==='si'?'පාළි / සිංහල මාරු කරන්න':'Switch Pāḷi / translation'}">${IC.swap}<span>${plab()}</span></button>`;
+ $('#main').innerHTML=h;
+ plfabCheck();
+}
 function shortT(t){return t.replace(/^\([^)]{1,3}\)\s*/,'').replace(/\s*—\s*(කඞ්ඛාවිතරණී අනුව|according to the Kaṅkhāvitaraṇī)$/,'').replace(/\s*\(=.*\)$/,'').slice(0,46)}
 $('#main').addEventListener('click',e=>{
  const pb=e.target.closest('[data-plbtn]');if(pb){const tb=(document.querySelector('.rtabs')||document.querySelector('#top')).getBoundingClientRect().bottom;const an=[...document.querySelectorAll('.tpanel.on .sec')].find(x=>x.getBoundingClientRect().bottom>tb+8);const t0=an?an.getBoundingClientRect().top:0;S.pali=!S.pali;save();document.documentElement.dataset.pali=S.pali?'1':'';document.querySelectorAll('[data-plbtn]').forEach(b=>{b.setAttribute('aria-pressed',S.pali);b.querySelector('span').textContent=plab()});if(an&&pb.classList.contains('plfab')){const t1=an.getBoundingClientRect().top;scrollBy(0,t0<tb?t1-tb-6:t1-t0)}plfabCheck();return}
@@ -311,18 +350,37 @@ $('#main').addEventListener('click',e=>{
  if(f){allFilter=f.dataset.filter;viewAll()}
 });
 function catCard(c){const n=c.vaggas.reduce((a,v)=>a+v.ids.length,0);return `<a class="ccard" href="#c-${c.id}" style="--cc:${CATCOL[c.id]}"><div class="row"><div class="big">${n}</div><div><h3>${esc(L(c))}</h3><small>${esc((S.lang==='si'?c.sub_si:(S.lang==='zh'&&c.sub_zh)||c.sub_en))}</small>${S.lang==='si'?`<span class="pe">${esc(c.en)}</span>`:''}</div></div></a>`}
+function mvCard(p){return `<a class="ccard${p.has?'':' soon'}" href="#m-${p.id}" style="--cc:${CATCOL.mv}"><div class="row"><div class="big">${p.n}</div><div><h3>${esc(L(p.title))}</h3><small>${esc(L(p.gsub))}</small></div></div></a>`}
+function viewBook(id){
+ const b=BK[id];if(!b||b.soon)return viewHome();
+ let h=`<header class="hero"><h1>${esc(bookName(b))}</h1><p class="sub">${esc(bookSub(b))}</p>${b.cats?'':`<p class="lede">${T('විනය පිටකය — පෙළ හා අට්ඨකථාව','Vinaya Piṭaka — text and commentary')}</p>`}</header>`;
+ if(b.cats)h+=`<div class="grid">${b.cats.map(c=>catCard(C[c])).join('')}</div>`;
+ else h+='<div class="rlist">'+(KH[id]||[]).map(p=>`<a class="ritem" href="#m-${p.id}"><span class="rn">${p.n}</span><span class="rt"><b>${esc(L(p.title))}</b><small>${esc(L(p.gsub))}</small></span><span class="go">›</span></a>`).join('')+'</div>';
+ $('#main').innerHTML=h;
+}
 function viewHome(){
  let last=null;try{last=localStorage.getItem('pm-last')}catch(e){}
- let h=`<header class="hero"><h1>${u('app')}</h1><p class="sub">${T('භික්ඛු පාතිමොක්ඛය — කඞ්ඛාවිතරණී අට්ඨකථාව ඇසුරින්','The Bhikkhu Pātimokkha — with the Kaṅkhāvitaraṇī commentary')}</p><p class="lede">${T('කථා වස්තුව, පද විවරණය, ආපත්ති භේදය, අනාපත්ති, අංග හා සප්තදශාකාරය.','The origin story, explanation of terms, division of offences, non-offences, factors and the seventeen aspects.')}</p><div class="stats">${D.cats.map(c=>`<span>${esc(L(c))} ${c.vaggas.reduce((a,v)=>a+v.ids.length,0)}</span>`).join('')}</div></header>`;
- if(last&&R[last])h+=`<div class="note">${u('cont')}: <a href="#r-${last}"><b>${esc(L(R[last].title))}</b></a> <span class="mini">(${esc(L(C[R[last].cat]))} ${R[last].n})</span></div>`;
- h+=`<div class="h"><b>≡</b><span>${u('cats')}</span></div><div class="grid">${(D.intro||[]).map(p=>`<a class="ccard" href="#i-${p.id}" style="--cc:${CATCOL.nid}"><div class="row"><div class="big">${IC.att}</div><div><h3>${esc(L(p.title))}</h3><small>${esc(L(p.gsub))}</small></div></div></a>`).join('')}${D.cats.map(catCard).join('')}</div>`;
- h+=`<div class="h"><b>+</b><span>${u('others')}</span></div><div class="grid">
- <a class="ccard" href="#ref-17"><div class="row"><div class="big">17</div><div><h3>${u('r17')}</h3><small>${T('එක් එක් ශික්ෂාපදය විග්‍රහ කරන ආකාර දාහත','The seventeen ways each rule is analysed')}</small></div></div></a>
- <a class="ccard" href="#ref-samu"><div class="row"><div class="big">13</div><div><h3>${u('rsamu')}</h3><small>${T('ඇවැත් හටගන්නා ද්වාර හා ඒවායේ කාණ්ඩ','The doors by which offences arise, and their groups')}</small></div></div></a>
- <a class="ccard" href="#ref-apatti"><div class="row"><div class="big">7</div><div><h3>${u('rap')}</h3><small>${T('ඇවැත්වල බරපතලකම හා පිළියම්','The weight of each offence and its remedy')}</small></div></div></a>
- <a class="ccard" href="#all"><div class="row"><div class="big">227</div><div><h3>${u('rall')}</h3><small>${T('සමුට්ඨාන, ක්‍රියා, චිත්ත ආදිය එක් වගුවකින්','Origin, doing, intention etc. in one table')}</small></div></div></a>
- <a class="ccard" href="#figs"><div class="row"><div class="big">${(D.figs||[]).reduce((a,g)=>a+g.figs.length,0)}</div><div><h3>${u('figs')}</h3><small>${T('ශික්ෂාපදවලට ඇතුළත් කළ ත්‍රිමාණ රූප සටහන්, මාතෘකා අනුව','The 3D diagrams included in the rules, grouped by topic')}</small></div></div></a></div>`;
- h+=`<div class="note">${u('tip')}</div><div class="foot">${T('මූලාශ්‍ර: ද්වෙමාතිකාපාළි, කඞ්ඛාවිතරණී අට්ඨකථාව, විනය පිටකය හා ටීකා','Sources: Dvemātikāpāḷi, Kaṅkhāvitaraṇī commentary, the Vinaya Piṭaka and sub-commentaries')}</div>`;
+ const TT=(si,en,zh)=>S.lang==='si'?si:S.lang==='zh'?zh:en;
+ let h=`<header class="hero"><h1>${u('app')}</h1><p class="sub">${TT('විනය පිටකය — පෙළ, අට්ඨකථාව හා කඞ්ඛාවිතරණිය ඇසුරින්','The Vinaya Piṭaka — text, commentary and the Kaṅkhāvitaraṇī','律藏 — 依经文、义注与《疑惑度脱》')}</p>
+ <p class="lede">${TT('භික්ඛු පාතිමොක්ඛයේ ශික්ෂාපද 227, මහාවග්ගයේ ඛන්ධක 10 හා චූළවග්ගයේ ඛන්ධක, එක් එක් කරුණ පාළි පෙළ, සමන්තපාසාදිකා අට්ඨකථාව හා කඞ්ඛාවිතරණිය අනුව සරල සිංහලෙන් පැහැදිලි කර ඇත. ඕනෑම කොටසක මුල් පාළිය ද බැලිය හැක.','The 227 training rules of the Bhikkhu Pātimokkha, the ten chapters of the Mahāvagga and the chapters of the Cūḷavagga, each explained in plain language from the Pāḷi text, the Samantapāsādikā commentary and the Kaṅkhāvitaraṇī. The original Pāḷi can be opened for any part.','比丘波提木叉 227 条学处、《大品》十犍度与《小品》各犍度，每一项都依巴利经文、《善见律注》与《疑惑度脱》以浅白语言说明；任何部分都可查看巴利原文。')}</p>
+ <div class="stats src3"><span>${IC.book}${TT('පෙළ','Pāḷi text','巴利经文')}</span><span>${IC.att}${TT('අට්ඨකථාව','Commentary','义注')}</span><span>${IC.cmt}${TT('කඞ්ඛාවිතරණී','Kaṅkhāvitaraṇī','疑惑度脱')}</span></div></header>`;
+ if(last&&R[last])h+=`<a class="contn" href="#r-${last}"><span class="ci">${IC.book}</span><span><small>${u('cont')}</small><b>${esc(L(R[last].title))}</b></span><span class="go">›</span></a>`;
+ const CH=[['විනය','Vinaya','律'],['සංවරය','restraint','防护'],['නොපසුතැවීම','no remorse','无悔'],['ප්‍රමෝදය','gladness','悦'],['ප්‍රීතිය','joy','喜'],['පස්සද්ධිය','calm','轻安'],['සැපය','happiness','乐'],['සමාධිය','concentration','定'],['යථාභූත ඥානදර්ශනය','seeing things as they are','如实知见'],['නිබ්බිදාව','disenchantment','厌离'],['විරාගය','dispassion','离染'],['විමුක්තිය','liberation','解脱'],['විමුක්ති ඥානදර්ශනය','knowing one is liberated','解脱知见'],['අනුපාදා පරිනිර්වාණය','final Nibbāna without clinging','无取般涅槃']];
+ h+=`<section class="why"><h2>${TT('විනය කුමක් සඳහා ද?','What is the Vinaya for?','律为何而设？')}</h2>
+ <p>${TT('සීලය හරියට දැනගත් විට එය සැක නැතිව රැකිය හැක. කඞ්ඛාවිතරණී (<b>සැකය තරණය කරවන</b>) නම ද එයයි. සැක හා පසුතැවීම නැති සිතේ ප්‍රමෝදය, ප්‍රීතිය හා සමාධිය උපදී — බුදුරජාණන් වහන්සේ වදාළ පරිදි:','When sīla is known clearly, it can be kept without doubt; that is what the name Kaṅkhāvitaraṇī (<b>crossing over doubt</b>) means. In a mind free of doubt and remorse, gladness, joy and concentration arise — as the Buddha said:','清楚了解戒，就能无疑地持守；《疑惑度脱》（<b>渡过疑惑</b>）之名即是此意。心中无疑、无悔，便生起悦、喜与定——如佛陀所说：')}</p>
+ <ol class="chain">${CH.map(c=>`<li><span>${esc(TT(c[0],c[1],c[2]))}</span></li>`).join('')}</ol>
+ <details class="wp"><summary>${TT('පාළි පාඨය','Pāḷi text','巴利原文')}</summary><p class="pq">${scr()==='roman'?'Vinayo saṃvaratthāya, saṃvaro avippaṭisāratthāya, avippaṭisāro pāmojjatthāya, pāmojjaṃ pītatthāya, pīti passaddhatthāya, passaddhi sukhatthāya, sukhaṃ samādhatthāya, samādhi yathābhūtañāṇadassanatthāya, yathābhūtañāṇadassanaṃ nibbidatthāya, nibbidā virāgatthāya, virāgo vimuttatthāya, vimutti vimuttiñāṇadassanatthāya, vimuttiñāṇadassanaṃ anupādāparinibbānatthāya.':'විනයො සංවරත්ථාය, සංවරො අවිප්පටිසාරත්ථාය, අවිප්පටිසාරො පාමොජ්ජත්ථාය, පාමොජ්ජං පීතත්ථාය, පීති පස්සද්ධත්ථාය, පස්සද්ධි සුඛත්ථාය, සුඛං සමාධත්ථාය, සමාධි යථාභූතඤාණදස්සනත්ථාය, යථාභූතඤාණදස්සනං නිබ්බිදත්ථාය, නිබ්බිදා විරාගත්ථාය, විරාගො විමුත්තත්ථාය, විමුත්ති විමුත්තිඤාණදස්සනත්ථාය, විමුත්තිඤාණදස්සනං අනුපාදාපරිනිබ්බානත්ථාය.'}</p><small>${TT('පරිවාරය 366 · සමන්තපාසාදිකා, බාහිර නිදාන කථාවේ උපුටා දැක්වේ','Parivāra 366 · quoted in the Samantapāsādikā, Bāhiranidāna-kathā','《附随》366 · 引于《善见律注》外缘起论')}</small></details></section>`;
+ const chip=(href,n,t)=>`<a href="${href}"><b>${n}</b>${esc(t)}</a>`;
+ const card=(id,icon,href,name,sub,chips,soon)=>`<div class="bcard${soon?' soon':''}${KH[id]?' wide':''}">${soon?`<div class="bh">`:`<a class="bh" href="${href}">`}<span class="bki">${icon}</span><span class="bt"><h3>${esc(name)}</h3><small>${esc(sub)}</small></span>${soon?`<span class="bks">${TT('ඉදිරියේ','Coming later','即将加入')}</span></div>`:`<span class="go">›</span></a>`}${chips?`<div class="bchips">${chips}</div>`:''}</div>`;
+ h+=`<div class="h"><b>≡</b><span>${u('menu')}</span></div><div class="bgrid">`;
+ if(D.intro&&D.intro.length)h+=card('nid',IC.att,'#i-'+D.intro[0].id,T('නිදාන කථාව','Nidāna-kathā'),TT('විනය සංගායනා හා ලංකාවට පැමිණීම; පාතිමොක්ඛයේ නිදානය','The Vinaya councils and its arrival in Lanka; the Pātimokkha introduction','律的结集与传入楞伽；波提木叉的缘起'),D.intro.map((p,i)=>chip('#i-'+p.id,i+1,L(p.title))).join(''));
+ BOOKS.forEach(b=>{
+  if(b.soon)return h+=card(b.id,IC.book,'',bookName(b),TT('තවම එක් කර නැත','Not added yet','尚未加入'),'',1);
+  if(b.cats)h+=card(b.id,IC.book,'#b-'+b.id,bookName(b),bookSub(b),b.cats.map(c=>chip('#c-'+c,C[c].vaggas.reduce((a,v)=>a+v.ids.length,0),L(C[c]))).join(''));
+  else{const n=KH[b.id].length;h+=card(b.id,IC.book,'#b-'+b.id,bookName(b),TT('ඛන්ධක '+n+' · පෙළ හා අට්ඨකථාව',n+' khandhakas · text and commentary',(n===12?'十二':'十')+'犍度 · 经文与义注'),KH[b.id].filter(p=>p.has).map(p=>chip('#m-'+p.id,p.n,L(p.title))).join(''))}
+ });
+ h+='</div>';
+ h+=`<div class="foot">${TT('මූලාශ්‍ර: විනය පිටකය (පාරාජිකපාළි, පාචිත්තියපාළි, මහාවග්ගපාළි, චූළවග්ගපාළි), සමන්තපාසාදිකා අට්ඨකථාව, ද්වෙමාතිකාපාළි හා කඞ්ඛාවිතරණී — ථේරවාද (මහාවිහාර) සම්ප්‍රදාය.','Sources: the Vinaya Piṭaka (Pārājika, Pācittiya, Mahāvagga and Cūḷavagga Pāḷi), the Samantapāsādikā commentary, the Dvemātikā Pāḷi and the Kaṅkhāvitaraṇī — Theravāda (Mahāvihāra) tradition.','依据：律藏（波罗夷、波逸提、大品、小品巴利）、《善见律注》、《两部论母》与《疑惑度脱》——上座部（大寺）传统。')}</div>`;
  $('#main').innerHTML=h;
 }
 function viewCat(id){
@@ -412,12 +470,16 @@ function route(keep){
  const h=location.hash.slice(1)||'home';
  if(h.startsWith('r-'))viewRule(h.slice(2));
  else if(h.startsWith('i-'))viewIntro(h.slice(2));
+ else if(h.startsWith('m-'))viewMv(h.slice(2));
  else if(h.startsWith('c-'))viewCat(h.slice(2));
+ else if(h.startsWith('b-'))viewBook(h.slice(2));
  else if(h==='all')viewAll();
  else if(h==='figs')viewFigs();
  else if(h.startsWith('ref-')&&typeof viewRef==='function')viewRef(h.slice(4));
  else viewHome();
+ {const bk=curBook();if(bk)openCats.add('B_'+bk)}
  if(curIntro())openCats.add('nid');
+ if(curMv())openCats.add('mv');
  const r=R[curRule()];if(r){openCats.add(r.cat);if(C[r.cat].vaggas[r.vg].si)openVg.add(r.cat+'-'+r.vg)}
  buildTree();
  if(!keep)window.scrollTo(0,0);
