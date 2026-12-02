@@ -39,6 +39,7 @@ function load(name){
       x.flab=x.l.map(l=>fold(l[2]+' '+x.s[l[0]][3]));
       IDX[name]=x;res(x)};
     if(window.PM_SX&&window.PM_SX[name])return done();
+    if(window.PMPK&&PMPK.hasSx(name))return PMPK.loadSx(name).then(done,()=>{delete LOADING[name];rej()});
     const sc=document.createElement('script');const emb=document.getElementById('src-'+name);
     sc.src=emb?URL.createObjectURL(new Blob([emb.textContent],{type:'text/javascript'})):'data/'+name+'.js';
     sc.onload=done;sc.onerror=()=>{delete LOADING[name];rej()};document.head.appendChild(sc);

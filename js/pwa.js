@@ -85,9 +85,8 @@ function ensureAll(quiet){
       st.state='busy';paint();
       let i=0;
       const worker=async()=>{while(i<need.length){const [p,h,size]=need[i++];
-        const old=await c.match(base+p);if(old&&old.headers.get('x-pm-hash')!==h)await c.delete(base+p);
         const r=await fetch(base+p,{cache:'no-cache'});if(!r.ok)throw new Error(p);
-        const hd=new Headers(r.headers);hd.set('x-pm-hash',h);
+        const xh=r.headers.get('x-pm-hash');if(xh&&xh!==h)throw new Error(p);const hd=new Headers(r.headers);hd.set('x-pm-hash',h);
         await c.put(base+p,new Response(await r.blob(),{status:200,statusText:'OK',headers:hd}));
         st.done++;st.bytes+=size;paint()}};
       await Promise.all([worker(),worker(),worker()]);
@@ -176,7 +175,7 @@ function html(){
     else if(st.state==='ready')parts.push(`<p class="pwa-p ok">${t('සියලු පිටු මෙම උපාංගයේ ඇත — internet නැතිවත් විවෘත වේ.','Every page is on this device — it opens without internet.','所有页面都已在本设备上 — 无网络也能打开。')}</p><button type="button" class="pwa-btn ghost" data-pwa="all"><span class="pwa-ic">${I.refresh}</span>${t('යාවත්කාලීන දැයි පරීක්ෂා කරන්න','Check for updates','检查更新')}</button>`);
     else parts.push(`${st.state==='err'?`<p class="pwa-p err">${esc(st.err)}</p>`:''}<button type="button" class="pwa-btn" data-pwa="all"><span class="pwa-ic">${I.down}</span>${t('Offline සඳහා බාගන්න','Download for offline','下载以供离线使用')}</button><small class="pwa-size">${t(`බාගැනීම ≈ ${mb(SZ.gz)} · උපාංගයේ ඉඩ ≈ ${mb(SZ.raw)}`,`Download ≈ ${mb(SZ.gz)} · Space on device ≈ ${mb(SZ.raw)}`,`下载约 ${mb(SZ.gz)} · 占用空间约 ${mb(SZ.raw)}`)}</small>`);
   }
-  if(!isFile)parts.push(`<a class="pwa-row" href="${isArtifact?SITE+ZIP:ZIP}" download ${isArtifact?'target="_blank" rel="noopener"':''}><span class="pwa-ic">${I.file}</span><span><b>${t('Offline HTML ගොනුව — පරිගණකයට','Offline HTML file — for computers','离线 HTML 文件 — 适用于电脑')}</b><small>zip · ${mb(SZ.zip)} · ${t('Unzip කර ඕනෑම browser එකකින් විවෘත කරන්න','Unzip and open in any browser','解压后用任意浏览器打开')}</small></span><span class="pwa-ic end">${I.down}</span></a>`);
+  if(!isFile)parts.push(`<a class="pwa-row" href="${isArtifact?SITE+ZIP:'#'}" ${isArtifact?'download target="_blank" rel="noopener"':'data-pwa="zip"'}><span class="pwa-ic">${I.file}</span><span><b>${t('Offline HTML ගොනුව — පරිගණකයට','Offline HTML file — for computers','离线 HTML 文件 — 适用于电脑')}</b><small>zip · ${mb(SZ.zip)} · ${t('Unzip කර ඕනෑම browser එකකින් විවෘත කරන්න','Unzip and open in any browser','解压后用任意浏览器打开')}</small></span><span class="pwa-ic end">${I.down}</span></a>`);
   parts.push(`<div class="pwa-tip"><span class="pwa-ic">${I.pen}</span><p>${t('සංශෝධන මාදිලිය internet නැතිවත් වැඩ කරයි. සංශෝධන මෙම උපාංගයේ සුරැකේ; ⬇ මගින් ගොනුව බාගෙන පසුව Claude වෙත දෙන්න.','Correction mode works without internet. Corrections are kept on this device; use ⬇ to save the file and give it to Claude later.','修订模式无需网络。修订保存在本设备上；用 ⬇ 保存文件，之后交给 Claude。')}</p></div>`);
   return `<div class="srow col pwa-sec">${parts.join('')}</div>`;
 }
@@ -191,6 +190,7 @@ if(sb){
   sb.addEventListener('click',e=>{const b=e.target.closest('[data-pwa]');if(!b)return;e.stopPropagation();
     const k=b.dataset.pwa;
     if(k==='all'){const was=st.state;if(was!=='ready')st.state='idle';ensureAll(false).then(()=>{if(was==='ready'&&st.state==='ready')toast(t('✓ සියල්ල යාවත්කාලීනයි.','✓ Everything is up to date.','✓ 全部已是最新。'))})}
+    else if(k==='zip'){e.preventDefault();if(window.PMPK)PMPK.offlineDl()}
     else guide(k)},true);
   paint();
 }

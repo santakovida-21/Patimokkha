@@ -6,6 +6,7 @@ function need(cat){return new Promise(res=>{
  if(LOADED[cat])return res(true);
  (WAIT[cat]=WAIT[cat]||[]).push(res);
  if(REQ[cat])return;REQ[cat]=1;
+ if(window.PMPK&&PMPK.has(cat)){PMPK.load(cat).catch(()=>{REQ[cat]=0;(WAIT[cat]||[]).forEach(f=>f(false));delete WAIT[cat]});return}
  const sc=document.createElement('script');sc.src='data/'+cat+'.js';sc.async=true;
  sc.onerror=()=>{REQ[cat]=0;(WAIT[cat]||[]).forEach(f=>f(false));delete WAIT[cat]};
  document.head.appendChild(sc);})}
