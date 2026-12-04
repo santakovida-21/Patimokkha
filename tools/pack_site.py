@@ -275,6 +275,12 @@ def main():
     pw = patch(pw, "    else guide(k)},true);",
                "    else if(k==='zip'){e.preventDefault();if(window.PMPK)PMPK.offlineDl()}\n    else guide(k)},true);",
                'js/pwa.js')
+    # the "correction mode works without internet…" tip under the App card is not wanted (user, 2026-12-04)
+    tip = re.search(r"\n  parts\.push\(`<div class=\"pwa-tip\">.*?</div>`\);", pw)
+    if tip:
+        pw = pw[:tip.start()] + pw[tip.end():]
+    if 'pwa-tip' in pw:
+        die('js/pwa.js: the correction-mode tip is still there')
     out['js/pwa.js'] = pw.encode()
 
     ix = out['index.html'].decode()

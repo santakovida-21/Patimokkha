@@ -176,7 +176,6 @@ function html(){
     else parts.push(`${st.state==='err'?`<p class="pwa-p err">${esc(st.err)}</p>`:''}<button type="button" class="pwa-btn" data-pwa="all"><span class="pwa-ic">${I.down}</span>${t('Offline සඳහා බාගන්න','Download for offline','下载以供离线使用')}</button><small class="pwa-size">${t(`බාගැනීම ≈ ${mb(SZ.gz)} · උපාංගයේ ඉඩ ≈ ${mb(SZ.raw)}`,`Download ≈ ${mb(SZ.gz)} · Space on device ≈ ${mb(SZ.raw)}`,`下载约 ${mb(SZ.gz)} · 占用空间约 ${mb(SZ.raw)}`)}</small>`);
   }
   if(!isFile)parts.push(`<a class="pwa-row" href="${isArtifact?SITE+ZIP:'#'}" ${isArtifact?'download target="_blank" rel="noopener"':'data-pwa="zip"'}><span class="pwa-ic">${I.file}</span><span><b>${t('Offline HTML ගොනුව — පරිගණකයට','Offline HTML file — for computers','离线 HTML 文件 — 适用于电脑')}</b><small>zip · ${mb(SZ.zip)} · ${t('Unzip කර ඕනෑම browser එකකින් විවෘත කරන්න','Unzip and open in any browser','解压后用任意浏览器打开')}</small></span><span class="pwa-ic end">${I.down}</span></a>`);
-  parts.push(`<div class="pwa-tip"><span class="pwa-ic">${I.pen}</span><p>${t('සංශෝධන මාදිලිය internet නැතිවත් වැඩ කරයි. සංශෝධන මෙම උපාංගයේ සුරැකේ; ⬇ මගින් ගොනුව බාගෙන පසුව Claude වෙත දෙන්න.','Correction mode works without internet. Corrections are kept on this device; use ⬇ to save the file and give it to Claude later.','修订模式无需网络。修订保存在本设备上；用 ⬇ 保存文件，之后交给 Claude。')}</p></div>`);
   return `<div class="srow col pwa-sec">${parts.join('')}</div>`;
 }
 function paint(){
