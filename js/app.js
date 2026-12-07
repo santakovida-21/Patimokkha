@@ -494,3 +494,16 @@ apply(false);route(false);
 /* fetch the remaining category files quietly in the background */
 (function(){const ids=D.cats.map(c=>c.id);let i=0;const nx=()=>{if(i>=ids.length)return;const c=ids[i++];need(c).then(()=>setTimeout(nx,60))};setTimeout(nx,900)})();
 window.PMA={get S(){return S},fold,L,T,u,esc,C,R,rerun:()=>runSearch()};
+
+/* proofreading notice: floating button shown whenever the app opens */
+(function(){
+const TX={si:['සෝදුපත් කියවීම සිදු වෙමින් පවතී','සිංහල අන්තර්ගතය පාළිය හා අටුවාව සමඟ සසඳමින් දැනට සෝදුපත් කියවනු ලැබේ; සමහර කොටස් තවමත් සංශෝධනය වෙමින් පවතී.'],
+en:['Proofreading in progress','The content is being proofread against the Pāḷi and the commentaries; some sections are still being revised.'],
+zh:['校对进行中','内容正在依照巴利原典与注释进行校对，部分章节仍在修订中。']};
+const b=document.createElement('button');b.type='button';b.className='prfab';b.setAttribute('aria-expanded','false');
+b.innerHTML='<span class="prdot" aria-hidden="true"></span><span><span class="prmain"></span><span class="prmore"></span></span>';
+function txt(){const l=(window.PMA&&PMA.S&&TX[PMA.S.lang])?PMA.S.lang:'si';const t=TX[l];b.querySelector('.prmain').textContent=t[0];b.querySelector('.prmore').textContent=t[1];b.title=t[1]}
+b.addEventListener('click',()=>{const o=b.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false')});
+txt();document.body.appendChild(b);
+try{new MutationObserver(txt).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})}catch(e){}
+})();
